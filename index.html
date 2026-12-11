@@ -55,9 +55,49 @@ body.mob #gap{font-size:16px;height:20px}body.mob #tbar{margin-top:48px}body.mob
 #toast{position:fixed;left:50%;bottom:calc(14% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:12px 22px;border-radius:24px;background:#0a1030f0;border:1px solid var(--cy);font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}#toast.on{opacity:1}#tut .cy{color:var(--cy);font-weight:800}#tut .pu{font-weight:800}
 @media (max-width:760px){#ov{flex-direction:column;justify-content:flex-start}#win{width:100%;box-sizing:border-box;align-self:auto;border-width:1px 0 0}}#dif button[data-d=ninja]{border-color:#ff5a7a;color:#ff9aae}
 #boss{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;text-align:center;pointer-events:none}#boss .bar{width:320px}#bh{background:linear-gradient(90deg,#c01040,#ff5a7a)}
+
+/* 画面サイズに合わせたレイアウト */
+html,body{width:100%;height:100%;height:100dvh}
+#wrap, #wrap canvas{width:100%;height:100%;}
+#hud{left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
+#score{font-size:clamp(22px,4.2vmin,34px)}
+.bar{width:clamp(105px,24vw,220px)}
+#boss .bar{width:clamp(150px,35vw,320px)}
+#rotateNotice{display:none}
+@media (orientation:portrait) and (max-width:900px) and (pointer:coarse){
+  #rotateNotice{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:#05060f;color:var(--fg);text-align:center}
+  #rotateNotice>div{max-width:320px}
+  #rotateNotice strong{font-size:clamp(20px,6vw,28px);color:var(--cy)}
+  #rotateNotice p{font-size:14px;line-height:1.7;opacity:.8}
+  .rotateIcon{font-size:64px;margin-bottom:14px;color:var(--go)}
+}
+@media (orientation:landscape) and (max-height:600px){
+  #ov{flex-direction:row;justify-content:center;align-items:stretch;overflow:auto;padding:0;gap:0}
+  #main{padding:clamp(8px,2vh,18px);justify-content:center;min-width:0}
+  #ov h1{font-size:clamp(22px,5vw,42px);letter-spacing:clamp(2px,.6vw,5px);margin-bottom:4px}
+  #main>p{font-size:clamp(10px,1.8vh,13px);line-height:1.45}
+  #card{width:min(100%,520px);padding:clamp(8px,2vh,18px);margin-top:clamp(5px,1.5vh,12px)}
+  #cname{font-size:clamp(20px,4vh,32px)}
+  #cdesc{font-size:clamp(10px,1.8vh,13px);margin:2px 0 8px}
+  #cst{gap:4px 8px;padding:6px 10px;margin-bottom:8px}
+  #cst .l,#cst .c,#cst .v{font-size:clamp(10px,1.8vh,14px)}
+  #go{font-size:clamp(15px,2.8vh,20px);padding:clamp(7px,1.8vh,12px) clamp(20px,4vw,38px)}
+  #win{width:clamp(190px,27vw,260px);min-width:175px;align-self:stretch;overflow-y:auto}
+  #tabs button{padding:clamp(8px,2vh,14px) 3px;font-size:clamp(11px,2vh,14px)}
+  #list{gap:4px;padding:7px}
+  #list button{padding:clamp(7px,1.8vh,12px);font-size:clamp(12px,2vh,15px)}
+  #stick{width:clamp(82px,18vh,118px);height:clamp(82px,18vh,118px);left:calc(14px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom))}
+  #slowbtn{width:clamp(70px,16vh,96px);height:clamp(70px,16vh,96px);right:calc(14px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:clamp(12px,2vh,16px)}
+  #track{left:12%;right:12%;bottom:calc(8px + env(safe-area-inset-bottom))}
+  #tbar{margin-top:clamp(26px,7vh,48px)}
+  #gap{font-size:clamp(12px,2.4vh,17px);height:clamp(16px,3vh,22px)}
+  #tut{font-size:clamp(11px,2vh,15px);padding:6px 12px;max-width:80vw}
+}
+
 </style>
 </head>
 <body>
+<div id="rotateNotice"><div><div class="rotateIcon">↻</div><strong>画面を横向きにしてください</strong><p>このゲームはスマートフォンの横画面に最適化されています。</p></div></div>
 <div id="wrap"></div>
 <div id="vig"></div>
 <div id="hud"><div id="score">0</div><div id="spd"></div>
@@ -158,7 +198,9 @@ function segD(x,y,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;let t=((x-ax)*dx+(y-ay)*d
 function die(w){if(state!=='play')return;if(mode==='tut'&&!w){tutFail();return}state='dead';if(w===true){burst(bs.x,bs.y,bs.z,0xffc83a,80);B.visible=false}else if(w==='race'){burst(px,py,0,0xffc83a,60)}else if(w!=='cpu'&&w!=='tut'){burst(px,py,0,0xff3050,40);P.visible=false}
 const sc=Math.floor(dist/10)+cuts*50+(w===true?2000:0)+(w==='race'?3000:0);record(sc);lastRes={m:mode,d:diff,sc,dist:Math.floor(dist),c:cuts};$('share').style.display=mode==='tut'?'none':'inline-block';
 $('msg').innerHTML=(w===true?'<b>NINJA 討伐成功！</b><br>':w==='race'?'<b>勝利！ CPUより先にゴール</b><br>':w==='cpu'?'<b>敗北… CPUに先にゴールされた</b><br>':mode==='race'?'<b>敗北… 死亡したので失格</b><br>':'')+'SCORE <b>'+sc+'</b>　BEST '+best+'<br>Enterで同じ設定で再挑戦';if(mode!=='tut'){selM=mode;selD=diff}else{selM=tutM;selD='tut';$('msg').innerHTML='<b>チュートリアル クリア！</b><br>モードと難易度を選んで挑戦しよう'}ui();$('ov').style.display='flex'}
-function start(d,m){$('share').style.display='none';if(d==='tut'){diff='normal';mode='tut';tutM=m}else if(d){diff=d;mode=m||'endless'}reset();P.visible=true;state='play';$('ov').style.display='none'}
+function requestLandscape(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
+$('rotateNotice').addEventListener('pointerdown',requestLandscape);
+function start(d,m){requestLandscape();$('share').style.display='none';if(d==='tut'){diff='normal';mode='tut';tutM=m}else if(d){diff=d;mode=m||'endless'}reset();P.visible=true;state='play';$('ov').style.display='none'}
 
 addEventListener('keydown',e=>{keys[e.code]=true;
 if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -202,7 +244,7 @@ if(mode==='tut'){state='title';$('msg').textContent='';selM=tutM;selD='tut'}
 else{const sc=Math.floor(dist/10)+cuts*50;if(mode==='endless')record(sc);lastRes={m:mode,d:diff,sc,dist:Math.floor(dist),c:cuts};$('share').style.display='inline-block';state='title';selM=mode;selD=diff;$('msg').innerHTML='<b>離脱しました</b>'+(mode==='endless'?'<br>SCORE <b>'+sc+'</b>':'')}
 $('ov').style.display='flex';ui()}
 $('quit').addEventListener('click',()=>{$('quit').blur();quit()});
-$('share').addEventListener('click',()=>{$('share').blur();if(!lastRes)return;const r=lastRes,t='NINJA TUNNEL 3Dの'+(r.m==='race'?'VS CPU':'ENDLESS')+' '+NAMES[r.d]+'で、\nスコア：'+r.sc+'\n距離：'+r.dist+'m\nスラッシュ：'+r.c+'\nの記録を残しました！\n\n君もたくさん斬ろう！\n'+SHARE_URL+'\n\n原作はこちら\nhttps://sites.google.com/tsukukoma-gafe.org/neon-gravity-dash/full-page-embed';
+$('share').addEventListener('click',()=>{$('share').blur();if(!lastRes)return;const r=lastRes,t='NINJA TUNNEL 3Dの'+(r.m==='race'?'VS CPU':'ENDLESS')+' '+NAMES[r.d]+'で、\nスコア：'+r.sc+'\n距離：'+r.dist+'m\nスラッシュ：'+r.c+'\nの記録を残しました！\n\n君もたくさん斬ろう！\n'+SHARE_URL;
 const ok=()=>toast('クリップボードにコピーしました！'),ng=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let s=false;try{s=document.execCommand('copy')}catch(e){}ta.remove();toast(s?'クリップボードにコピーしました！':'コピーに失敗しました')};
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,ng);else ng()});
 ui();

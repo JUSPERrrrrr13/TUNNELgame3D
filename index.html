@@ -202,7 +202,7 @@ if(mode==='tut'){state='title';$('msg').textContent='';selM=tutM;selD='tut'}
 else{const sc=Math.floor(dist/10)+cuts*50;if(mode==='endless')record(sc);lastRes={m:mode,d:diff,sc,dist:Math.floor(dist),c:cuts};$('share').style.display='inline-block';state='title';selM=mode;selD=diff;$('msg').innerHTML='<b>離脱しました</b>'+(mode==='endless'?'<br>SCORE <b>'+sc+'</b>':'')}
 $('ov').style.display='flex';ui()}
 $('quit').addEventListener('click',()=>{$('quit').blur();quit()});
-$('share').addEventListener('click',()=>{$('share').blur();if(!lastRes)return;const r=lastRes,t='NINJA TUNNEL 3Dの'+(r.m==='race'?'VS CPU':'ENDLESS')+' '+NAMES[r.d]+'で、\nスコア：'+r.sc+'\n距離：'+r.dist+'m\nスラッシュ：'+r.c+'\nの記録を残しました！\n\n君もたくさん斬ろう！\n'+SHARE_URL;
+$('share').addEventListener('click',()=>{$('share').blur();if(!lastRes)return;const r=lastRes,t='NINJA TUNNEL 3Dの'+(r.m==='race'?'VS CPU':'ENDLESS')+' '+NAMES[r.d]+'で、\nスコア：'+r.sc+'\n距離：'+r.dist+'m\nスラッシュ：'+r.c+'\nの記録を残しました！\n\n君もたくさん斬ろう！\n'+SHARE_URL+'\n\n原作はこちら\nhttps://sites.google.com/tsukukoma-gafe.org/neon-gravity-dash/full-page-embed';
 const ok=()=>toast('クリップボードにコピーしました！'),ng=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let s=false;try{s=document.execCommand('copy')}catch(e){}ta.remove();toast(s?'クリップボードにコピーしました！':'コピーに失敗しました')};
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,ng);else ng()});
 ui();

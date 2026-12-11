@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>NINJA TUNNEL</title>
+<meta name="claude:search" content="トンネルの中を忍者で飛び回る3D避けゲー。動いて障害物を斬ると加速しオーバードライブが溜まり、止まって当たると死ぬ。壁の棘と、スペースのスローモーションでしか通れない紫の壁がある。Three.js製、キーボード操作。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#05060f;--fg:#e8ecff;--cy:#38e8ff;--go:#ffc83a;--pu:#b565ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0}
+#hud{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none;font-weight:700;text-shadow:0 0 8px #000}
+#score{font-size:34px;letter-spacing:2px}#spd{opacity:.8;font-size:14px;margin-bottom:8px}
+.bar{width:220px;height:10px;border:1px solid #fff5;border-radius:6px;overflow:hidden;margin:3px 0 8px;background:#0008}
+.bar i{display:block;height:100%;width:0}
+#od{background:linear-gradient(90deg,#ff9a1a,var(--go))}#sl{background:linear-gradient(90deg,#3a6cff,var(--pu))}
+label{font-size:11px;opacity:.8;letter-spacing:2px}
+#hint{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:22px;font-weight:800;pointer-events:none;text-shadow:0 0 10px #000}
+#vig{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(ellipse at center,#0000 40%,#5a3cff66 100%)}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05060fcc;text-align:center;padding:20px;cursor:pointer}
+#ov h1{font-size:clamp(34px,8vw,72px);margin:0 0 10px;letter-spacing:6px;color:var(--cy)}
+#ov p{max-width:560px;line-height:1.8;margin:4px 0;font-size:15px}
+#ov b{color:var(--go)}.pu{color:var(--pu)}
+#dif{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}#dif button{font:inherit;font-weight:800;letter-spacing:2px;padding:12px 20px;border-radius:10px;border:1px solid #fff6;background:#10163a;color:var(--fg);cursor:pointer}#dif{flex-direction:column;align-items:center}#dif div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#dif p{margin:10px 0 2px;font-size:13px;letter-spacing:3px;opacity:.9}#dif button:hover{background:#243080}
+#ov{flex-direction:row;align-items:center;justify-content:center;gap:24px;cursor:default;overflow:auto}
+#main{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}#main>p{font-size:13px;opacity:.85}#main>p:not(#msg){display:none}
+#card{margin-top:16px;width:min(460px,100%);box-sizing:border-box;padding:20px;border:1px solid #fff4;border-radius:14px;background:#0a1030cc}
+#cname{font-size:28px;font-weight:800;letter-spacing:4px;color:var(--cy)}#cdesc{font-size:13px;opacity:.8;margin:4px 0 14px;line-height:1.6}
+#cst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}#cst div{background:#ffffff14;border-radius:8px;padding:8px 4px}#cst small{display:block;font-size:11px;opacity:.7;letter-spacing:1px}#cst b{font-size:20px}
+#go{font:inherit;font-weight:800;font-size:20px;letter-spacing:4px;padding:14px 40px;border:0;border-radius:12px;background:linear-gradient(90deg,#1ac8ff,#7a5cff);color:#fff;cursor:pointer}#go:hover{filter:brightness(1.15)}
+#win{width:260px;flex-shrink:0;display:flex;flex-direction:column;border:1px solid #fff4;border-radius:14px;background:#0a1030ee;overflow:hidden}
+#tabs{display:flex}#tabs button{flex:1;font:inherit;font-weight:800;letter-spacing:2px;padding:14px 4px;border:0;background:#10163a;color:var(--fg);opacity:.6;cursor:pointer}#tabs button.on{opacity:1;background:#243080;box-shadow:inset 0 -3px var(--cy)}
+#list{display:flex;flex-direction:column;gap:6px;padding:10px}#list button{font:inherit;font-weight:700;padding:12px 14px;border:1px solid #fff3;border-radius:10px;background:#10163a;color:var(--fg);cursor:pointer;display:flex;justify-content:space-between}#list button.on{border-color:var(--cy);background:#1b2a6a}#list .t{opacity:.6;font-size:12px}
+#ov{padding:0;gap:0}#main{padding:20px}
+#win{width:300px;align-self:stretch;border-radius:0;border-width:0 0 0 1px}#tabs button{padding:18px 4px;font-size:15px}#list button{padding:16px;font-size:17px}
+#card{width:min(580px,100%);padding:32px}#cname{font-size:42px}#cdesc{font-size:16px;margin-bottom:20px}
+#cst{display:grid;grid-template-columns:auto auto auto;justify-content:center;gap:12px 0;text-align:left;padding:18px 30px;margin-bottom:22px;border:1px solid #fff3;border-radius:10px;background:#ffffff10}#cst span{font-size:20px}#cst .l{opacity:.8;letter-spacing:1px}#cst .c{padding:0 .6em;opacity:.8}#cst .v{font-weight:800;color:var(--go)}
+#go{font-size:26px;padding:18px 56px}
+#track{position:fixed;left:6%;right:6%;bottom:calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none;display:none}
+#gap{text-align:center;font-weight:800;font-size:22px;height:28px;text-shadow:0 0 8px #000}
+#tbar{position:relative;height:10px;margin-top:70px;border-radius:6px;background:#0008;border:1px solid #fff5}#tfill{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#1a60ff,var(--cy))}
+#tmax{position:absolute;right:0;top:16px;font-size:12px;opacity:.8}
+.ic{position:absolute;top:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:#0b1030;border:2px solid var(--cy);box-shadow:0 0 10px #000}#icc{border-color:#ff9a3a}
+.ic em{position:absolute;bottom:42px;font-style:normal;font-size:14px;font-weight:800;white-space:nowrap;text-shadow:0 0 6px #000}#icc em{color:#ffb866}
+#tut{position:fixed;left:50%;top:calc(12% + env(safe-area-inset-top,0px));transform:translateX(-50%);width:max-content;max-width:min(760px,90vw);box-sizing:border-box;padding:14px 22px;border-radius:12px;background:#0a1030dd;border:1px solid var(--cy);text-align:center;font-size:18px;line-height:1.8;pointer-events:none;display:none}#tut b{color:var(--go)}
+#dev{display:flex;gap:6px;padding:10px 10px 0}#dev button{flex:1;font:inherit;font-weight:700;padding:8px;border:1px solid #fff3;border-radius:8px;background:#10163a;color:var(--fg);opacity:.6;cursor:pointer}#dev button.on{opacity:1;border-color:var(--cy);background:#1b2a6a}
+#stick,#slowbtn{position:fixed;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#stick{left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(100px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:#ffffff18;border:2px solid #fff5}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#38e8ffcc;box-shadow:0 0 12px #38e8ff88;pointer-events:none}
+#slowbtn{right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(100px + env(safe-area-inset-bottom,0px));width:104px;height:104px;border-radius:50%;border:2px solid var(--pu);background:#5a3cffaa;color:#fff;font:inherit;font-weight:800;letter-spacing:2px;align-items:center;justify-content:center}#slowbtn:active{background:#b565ffdd}
+body.mob.pl #stick{display:block}body.mob.pl #slowbtn{display:flex}
+body.mob #gap{font-size:16px;height:20px}body.mob #tbar{margin-top:48px}body.mob .ic em{bottom:40px}
+#quit{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));display:none;font:inherit;font-weight:700;padding:8px 16px;border-radius:10px;border:1px solid #fff6;background:#0a1030cc;color:var(--fg);cursor:pointer;z-index:20}body.pl #quit{display:block}
+#share{display:none;font:inherit;font-weight:700;padding:10px 26px;margin-top:6px;border-radius:10px;border:1px solid #fff6;background:#10163a;color:var(--fg);cursor:pointer}#share:hover{background:#243080}
+#toast{position:fixed;left:50%;bottom:calc(14% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:12px 22px;border-radius:24px;background:#0a1030f0;border:1px solid var(--cy);font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}#toast.on{opacity:1}#tut .cy{color:var(--cy);font-weight:800}#tut .pu{font-weight:800}
+@media (max-width:760px){#ov{flex-direction:column;justify-content:flex-start}#win{width:100%;box-sizing:border-box;align-self:auto;border-width:1px 0 0}}#dif button[data-d=ninja]{border-color:#ff5a7a;color:#ff9aae}
+#boss{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;text-align:center;pointer-events:none}#boss .bar{width:320px}#bh{background:linear-gradient(90deg,#c01040,#ff5a7a)}
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<div id="vig"></div>
+<div id="hud"><div id="score">0</div><div id="spd"></div>
+<label>OVERDRIVE</label><div class="bar"><i id="od"></i></div>
+<label>SLOW  [SPACE]</label><div class="bar"><i id="sl"></i></div></div>
+<div id="boss"><label>NINJA</label><div class="bar"><i id="bh"></i></div></div>
+<div id="track"><div id="gap"></div><div id="tbar"><i id="tfill"></i><span id="tmax"></span><div class="ic" id="icy"><em id="dy">0m</em>🥷</div><div class="ic" id="icc"><em id="dc">0m</em>🥷</div></div></div>
+<button id="quit">離脱</button><div id="toast"></div>
+<div id="stick"><div id="knob"></div></div><button id="slowbtn">SLOW</button><div id="tut"></div><div id="hint"></div>
+<div id="ov"><div id="main"><h1>NINJA TUNNEL</h1>
+<p><b>WASD / 矢印キー</b>で飛び回る。<b>動いている間</b>は刀が光り、障害物を<b>斬れる</b>(加速＋オーバードライブ蓄積)。<br>
+<b>止まっているとき</b>に当たると即死。壁の<b>棘</b>にも触れたら死ぬ。<br>
+<span class="pu">紫の壁</span>は<b>SPACE長押しのスローモーション中</b>だけ通り抜けられる。<br>
+ゲージ満タンで<b>自動</b>でオーバードライブ(無敵・超加速)。<br><b>NINJA</b>モードは忍者ボスを<b>10回</b>斬れば討伐！<br><b>VS CPU</b>は2000m先へ、CPUより早く<b>一度も死なずに</b>ゴールすれば勝ち。CPUは難易度が高いほど速い。</p>
+<div id="card"><div id="cname"></div><div id="cdesc"></div><div id="cst"></div><button id="go">GAME START</button></div><p id="msg"></p><button id="share">📋 結果をシェア</button></div><div id="win"><div id="dev"><button data-v="pc">🖥 PC</button><button data-v="mob">📱 スマホ</button></div><div id="tabs"><button data-m="endless">ENDLESS</button><button data-m="race">VS CPU</button></div><div id="list"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const R=7,THR=5,SPAWN=220,$=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x05060f);scene.fog=new THREE.FogExp2(0x05060f,0.011);
+const cam=new THREE.PerspectiveCamera(70,1,0.1,400);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+$('wrap').appendChild(ren.domElement);
+function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+scene.add(new THREE.AmbientLight(0x8890ff,0.7));
+const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(0,5,5);scene.add(dl);
+
+// tunnel
+const tun=new THREE.Mesh(new THREE.CylinderGeometry(R,R,420,24,1,true),new THREE.MeshBasicMaterial({color:0x0a0f2e,side:THREE.BackSide}));
+tun.rotation.x=Math.PI/2;tun.position.z=-190;scene.add(tun);
+const lp=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=Math.cos(a)*(R-.05),y=Math.sin(a)*(R-.05);lp.push(x,y,20,x,y,-400)}
+const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
+scene.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x1a2a6a})));
+const ringMat=new THREE.MeshBasicMaterial({color:0x2a6cff}),rings=[];
+for(let i=0;i<40;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(R-.05,.08,6,32),ringMat);m.position.z=10-i*10;scene.add(m);rings.push(m)}
+
+// player
+const P=new THREE.Group(),mDark=new THREE.MeshStandardMaterial({color:0x1b1f33}),
+mRed=new THREE.MeshStandardMaterial({color:0xd01030,emissive:0x500010}),
+mBlade=new THREE.MeshStandardMaterial({color:0x888,emissive:0x333333});
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1,10),mDark);body.rotation.x=Math.PI/2;
+const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),mDark);head.position.z=-.7;
+const band=new THREE.Mesh(new THREE.BoxGeometry(.58,.08,.3),mRed);band.position.set(0,.05,-.72);
+const scarf=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,1.3),mRed);scarf.position.set(0,.1,.9);
+const bladeG=new THREE.Group(),blade=new THREE.Mesh(new THREE.BoxGeometry(1.8,.06,.06),mBlade);
+bladeG.add(blade);bladeG.position.set(0,0,-.2);bladeG.rotation.y=Math.PI/2;
+const bl=new THREE.Group();bl.add(bladeG);
+P.add(body,head,band,scarf,bl);scene.add(P);
+
+// shared assets
+const gIco=new THREE.IcosahedronGeometry(1,0),mObs=new THREE.MeshStandardMaterial({color:0xff4a2a,emissive:0x601408,flatShading:true});
+const gCone=new THREE.ConeGeometry(.35,1.8,6),mSpike=new THREE.MeshStandardMaterial({color:0xcfd6ff,emissive:0x2a3060,flatShading:true});
+const gDisc=new THREE.CircleGeometry(R,32,0,Math.PI/2);
+const mWall=new THREE.MeshBasicMaterial({color:0xb040ff,transparent:true,opacity:.4,side:THREE.DoubleSide});
+const mWire=new THREE.MeshBasicMaterial({color:0xe6b0ff,wireframe:true});
+const gTet=new THREE.TetrahedronGeometry(.25),pm={};
+const pmat=c=>pm[c]||(pm[c]=new THREE.MeshBasicMaterial({color:c}));
+
+// state
+let state='title',ents=[],parts=[],px,py,vx,vy,dist,boost,gauge,od,odT,slowE,slowLock,ts,cuts,acc,kick,diff='normal',mode='endless',cpu,bs,tut,tutM,vNow=30,best=0;
+const GOAL=2000;const DIFF={easy:{k:1.7,n:-1,sp:.85,g:.893},normal:{k:1,n:0,sp:1,g:.596},hard:{k:.75,n:1,sp:1.1,g:.397},master:{k:.55,n:2,sp:1.2,g:.2858},ninja:{k:1.4,n:0,sp:1.05,g:.8}};
+const mShot=new THREE.MeshStandardMaterial({color:0xb040ff,emissive:0x501088,flatShading:true});
+const B=new THREE.Group(),mB=new THREE.MeshStandardMaterial({color:0x2a1040,emissive:0x1a0830}),mEye=new THREE.MeshBasicMaterial({color:0xff2040});
+const bb=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1,10),mB);bb.rotation.x=Math.PI/2;
+const bh=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),mB);bh.position.z=.7;
+const be=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.05),mEye);be.position.set(0,.05,.95);
+const bsc=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,1.3),mRed);bsc.position.set(0,.1,-.9);
+B.add(bb,bh,be,bsc);B.scale.setScalar(6);B.visible=false;scene.add(B);
+const C=new THREE.Group(),mC=new THREE.MeshStandardMaterial({color:0x103a50,emissive:0x082030}),mCs=new THREE.MeshStandardMaterial({color:0x30c0ff,emissive:0x105080});
+const cb=new THREE.Mesh(body.geometry,mC),ch=new THREE.Mesh(head.geometry,mC),csc=new THREE.Mesh(scarf.geometry,mCs),cbl=new THREE.Mesh(blade.geometry,new THREE.MeshBasicMaterial({color:0x38e8ff}));
+cb.rotation.x=Math.PI/2;ch.position.z=-.7;csc.position.set(0,.1,.9);cbl.rotation.y=Math.PI/2;cbl.position.set(0,0,-.2);
+C.add(cb,ch,csc,cbl);C.scale.setScalar(1.4);C.visible=false;scene.add(C);
+try{best=+localStorage.getItem('nt_best')||0}catch(e){}
+const keys={};
+function reset(){ents.forEach(e=>scene.remove(e.m));parts.forEach(p=>scene.remove(p.m));ents=[];parts=[];
+px=py=vx=vy=0;dist=0;boost=0;gauge=0;od=false;odT=0;slowE=100;slowLock=false;ts=1;cuts=0;acc=0;kick=0;
+bs={hp:10,ph:'hover',t:4,x:0,y:0,z:-38,tx:0,ty:0,shot:1.5,done:false};cpu={d:0,t:0};tut={s:0,k:{},sp:0,base:0,t:0,fail:0,fl:0}}
+reset();
+
+function burst(x,y,z,c,n){for(let i=0;i<n;i++){const m=new THREE.Mesh(gTet,pmat(c));m.position.set(x,y,z);scene.add(m);
+parts.push({m,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14,vz:(Math.random()-.5)*14,l:.7})}}
+function add(m,o){scene.add(m);ents.push(Object.assign({m,z:m.position.z,prev:m.position.z},o))}
+function spawnObs(){const n=Math.max(1,((1+(Math.random()*Math.min(3,1+dist/900)))|0)+DIFF[diff].n);
+for(let i=0;i<n;i++){const a=Math.random()*6.283,r=Math.random()*(R-1.8),s=.8+Math.random()*.6,m=new THREE.Mesh(gIco,mObs);
+m.scale.setScalar(s);m.position.set(Math.cos(a)*r,Math.sin(a)*r,-SPAWN-i*3);add(m,{t:'o',rad:s+.5})}}
+function spawnTutObs(){const a=Math.random()*6.283,r=Math.random()*3,m=new THREE.Mesh(gIco,mObs);m.scale.setScalar(1);m.position.set(Math.cos(a)*r,Math.sin(a)*r,-SPAWN);add(m,{t:'o',rad:1.5})}
+function tutFail(){tut.fl=1;tut.fail=2.5;burst(px,py,0,0xff3050,20)}
+function shoot(){const T=Math.max(.3,-bs.z/Math.max(20,vNow)),m=new THREE.Mesh(gIco,mShot);m.scale.setScalar(.7);m.position.set(bs.x,bs.y,bs.z);
+const tx=px+(Math.random()-.5)*5,ty=py+(Math.random()-.5)*5;add(m,{t:'o',rad:1.1,vx:(tx-bs.x)/T,vy:(ty-bs.y)/T})}
+function spawnSpikes(){const a0=Math.random()*6.283,k=4+(Math.random()*3|0);
+for(let ring=0;ring<3;ring++)for(let j=0;j<k;j++){const a=a0+j*.36,m=new THREE.Mesh(gCone,mSpike),c=Math.cos(a),s=Math.sin(a);
+m.position.set(c*(R-.9),s*(R-.9),-SPAWN-ring*6);m.rotation.z=a+Math.PI/2;
+add(m,{t:'s',ax:c*R,ay:s*R,bx:c*(R-1.8),by:s*(R-1.8)})}}
+function spawnWall(){const m=new THREE.Mesh(gDisc,mWall);m.add(new THREE.Mesh(gDisc,mWire));
+const ts0=Math.random()*6.283;m.rotation.z=ts0;m.position.z=-SPAWN;add(m,{t:'w',a0:ts0})}
+function segD(x,y,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;let t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));return Math.hypot(x-ax-t*dx,y-ay-t*dy)}
+function die(w){if(state!=='play')return;if(mode==='tut'&&!w){tutFail();return}state='dead';if(w===true){burst(bs.x,bs.y,bs.z,0xffc83a,80);B.visible=false}else if(w==='race'){burst(px,py,0,0xffc83a,60)}else if(w!=='cpu'&&w!=='tut'){burst(px,py,0,0xff3050,40);P.visible=false}
+const sc=Math.floor(dist/10)+cuts*50+(w===true?2000:0)+(w==='race'?3000:0);record(sc);lastRes={m:mode,d:diff,sc,dist:Math.floor(dist),c:cuts};$('share').style.display=mode==='tut'?'none':'inline-block';
+$('msg').innerHTML=(w===true?'<b>NINJA 討伐成功！</b><br>':w==='race'?'<b>勝利！ CPUより先にゴール</b><br>':w==='cpu'?'<b>敗北… CPUに先にゴールされた</b><br>':mode==='race'?'<b>敗北… 死亡したので失格</b><br>':'')+'SCORE <b>'+sc+'</b>　BEST '+best+'<br>Enterで同じ設定で再挑戦';if(mode!=='tut'){selM=mode;selD=diff}else{selM=tutM;selD='tut';$('msg').innerHTML='<b>チュートリアル クリア！</b><br>モードと難易度を選んで挑戦しよう'}ui();$('ov').style.display='flex'}
+function start(d,m){$('share').style.display='none';if(d==='tut'){diff='normal';mode='tut';tutM=m}else if(d){diff=d;mode=m||'endless'}reset();P.visible=true;state='play';$('ov').style.display='none'}
+
+addEventListener('keydown',e=>{keys[e.code]=true;
+if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+if(e.code==='Enter'&&state!=='play')start(selD,selM);
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+const NAMES={tut:'TUTORIAL',easy:'EASY',normal:'NORMAL',hard:'HARD',master:'MASTER',ninja:'NINJA'},CPUS={easy:32,normal:38,hard:44,master:50};
+const DESC={tut:'ゲームの基本を、実際に操作しながら5ステップで体験。死んでも同じステップからやり直せます。',easy:'障害物が少なめ。まずは操作に慣れよう。',normal:'標準の密度。バランス型。',hard:'障害物が多く、ゲージも溜まりにくい。',master:'最高密度。オーバードライブは超貴重。',ninja:'忍者ボス戦。突進を斬って10回で討伐。'};
+let stats={};try{stats=JSON.parse(localStorage.getItem('nt_stats'))||{}}catch(e){}
+const sk=(m,d)=>m+':'+d;
+function record(sc){if(mode==='tut')return;const k=sk(mode,diff),s=stats[k]||(stats[k]={s:0,d:0,c:0});s.s=Math.max(s.s,sc);s.d=Math.max(s.d,Math.floor(dist));s.c=Math.max(s.c,cuts);try{localStorage.setItem('nt_stats',JSON.stringify(stats))}catch(e){}best=s.s}
+let selM='endless',selD='normal';
+function ui(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===selM));
+const ds=['tut'].concat(selM==='race'?['easy','normal','hard','master']:['easy','normal','hard','master','ninja']);if(!ds.includes(selD))selD='normal';
+$('list').innerHTML=ds.map(d=>'<button data-d="'+d+'"'+(d===selD?' class="on"':'')+'>'+NAMES[d]+'<span class="t">'+(d==='tut'?'':stats[sk(selM,d)]?stats[sk(selM,d)].s:0)+'</span></button>').join('');
+const s=stats[sk(selM,selD)]||{s:0,d:0,c:0};
+$('cname').textContent=selD==='tut'?'TUTORIAL':(selM==='race'?'VS CPU ・ ':'ENDLESS ・ ')+NAMES[selD];
+$('cdesc').textContent=selM==='race'?'2000m先着レース。一度でも死んだら負け。CPU基礎速度 '+CPUS[selD]+'。':DESC[selD];
+$('cst').style.display=selD==='tut'?'none':'grid';if(selD==='tut')$('cdesc').textContent=DESC.tut;$('cst').innerHTML='<span class="l">HIGH SCORE</span><span class="c">:</span><span class="v">'+s.s+'</span><span class="l">最高距離</span><span class="c">:</span><span class="v">'+s.d+'m</span><span class="l">スラッシュ数</span><span class="c">:</span><span class="v">'+s.c+'</span>'}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{b.blur();selM=b.dataset.m;ui()}));
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){selD=b.dataset.d;ui()}});
+$('go').addEventListener('click',()=>{$('go').blur();if(state!=='play')start(selD,selM)});
+const stk={on:false,x:0,y:0};let mob=false;
+function setDev(m){mob=m;document.body.classList.toggle('mob',m);document.querySelectorAll('#dev button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='mob')===m));try{localStorage.setItem('nt_dev',m?'mob':'pc')}catch(e){}}
+document.querySelectorAll('#dev button').forEach(b=>b.addEventListener('click',()=>{b.blur();setDev(b.dataset.v==='mob')}));
+let dv=null;try{dv=localStorage.getItem('nt_dev')}catch(e){}
+setDev(dv?dv==='mob':matchMedia('(pointer:coarse)').matches);
+const stEl=$('stick'),kn=$('knob');
+function stUp(e){const r=stEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R2=r.width/2-10;let dx=e.clientX-cx,dy=e.clientY-cy;const h=Math.hypot(dx,dy)||1,m=Math.min(1,h/R2);dx/=h;dy/=h;const dz=m<.12;stk.x=dz?0:dx*m;stk.y=dz?0:-dy*m;kn.style.transform='translate('+dx*m*R2*.7+'px,'+dy*m*R2*.7+'px)'}
+stEl.addEventListener('pointerdown',e=>{e.preventDefault();stEl.setPointerCapture(e.pointerId);stk.on=true;stUp(e)});
+stEl.addEventListener('pointermove',e=>{if(stk.on)stUp(e)});
+const stEnd=()=>{stk.on=false;stk.x=stk.y=0;kn.style.transform=''};
+stEl.addEventListener('pointerup',stEnd);stEl.addEventListener('pointercancel',stEnd);
+const sb=$('slowbtn'),sbEnd=()=>{keys.Space=false};
+sb.addEventListener('pointerdown',e=>{e.preventDefault();sb.setPointerCapture(e.pointerId);keys.Space=true});
+sb.addEventListener('pointerup',sbEnd);sb.addEventListener('pointercancel',sbEnd);sb.addEventListener('contextmenu',e=>e.preventDefault());
+let lastRes=null;const SHARE_URL='https://claude.ai/artifact/N9UQxSvYxg3YgyBF1D7hHQ';
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)}
+function quit(){if(state!=='play')return;keys.Space=false;stk.on=false;
+if(mode==='tut'){state='title';$('msg').textContent='';selM=tutM;selD='tut'}
+else{const sc=Math.floor(dist/10)+cuts*50;if(mode==='endless')record(sc);lastRes={m:mode,d:diff,sc,dist:Math.floor(dist),c:cuts};$('share').style.display='inline-block';state='title';selM=mode;selD=diff;$('msg').innerHTML='<b>離脱しました</b>'+(mode==='endless'?'<br>SCORE <b>'+sc+'</b>':'')}
+$('ov').style.display='flex';ui()}
+$('quit').addEventListener('click',()=>{$('quit').blur();quit()});
+$('share').addEventListener('click',()=>{$('share').blur();if(!lastRes)return;const r=lastRes,t='NINJA TUNNEL 3Dの'+(r.m==='race'?'VS CPU':'ENDLESS')+' '+NAMES[r.d]+'で、\nスコア：'+r.sc+'\n距離：'+r.dist+'m\nスラッシュ：'+r.c+'\nの記録を残しました！\n\n君もたくさん斬ろう！\n'+SHARE_URL;
+const ok=()=>toast('クリップボードにコピーしました！'),ng=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let s=false;try{s=document.execCommand('copy')}catch(e){}ta.remove();toast(s?'クリップボードにコピーしました！':'コピーに失敗しました')};
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,ng);else ng()});
+ui();
+
+const clock=new THREE.Clock(),camP=new THREE.Vector3(0,1,7);
+function loop(){requestAnimationFrame(loop);const rdt=Math.min(clock.getDelta(),.05);
+const play=state==='play';
+// slow motion
+if(slowE<=0)slowLock=true;if(slowE>25)slowLock=false;
+const slow=play&&keys.Space&&!slowLock&&slowE>0;
+ts+=((slow?.25:1)-ts)*Math.min(1,rdt*10);
+slowE=Math.max(0,Math.min(100,slowE+(slow?-32:11)*rdt));
+const dt=rdt*ts;
+// player move (real time)
+let sp=0;
+if(play){const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),l=Math.hypot(ix,iy)||1;
+if(stk.on){vx+=stk.x*75*rdt;vy+=stk.y*75*rdt}else{vx+=ix/l*75*rdt;vy+=iy/l*75*rdt}const d=Math.exp(-4*rdt);vx*=d;vy*=d;px+=vx*rdt;py+=vy*rdt;
+const r=Math.hypot(px,py),mx=R-.7;if(r>mx){px*=mx/r;py*=mx/r;vx*=.5;vy*=.5}
+sp=Math.hypot(vx,vy)}
+const cutting=sp>THR||od;
+// speed
+if(play&&!od&&gauge>=100){od=true;odT=6}
+if(od){odT-=rdt;gauge=odT/6*100;if(odT<=0){od=false;gauge=0}}
+boost=Math.max(0,boost-2*dt);
+const v=play?(30+Math.min(20,dist/250)+boost)*(od?1.25:1)*(mode==='race'?1:DIFF[diff].sp):9,fw=v*dt;vNow=v;
+if(play){dist+=fw;acc+=fw;
+if(mode!=='tut'&&acc>Math.max(9,22-dist/400)*DIFF[diff].k){acc=0;const r=Math.random();
+if(r<.62)spawnObs();else if(r<.82)spawnSpikes();else if(dist>300)spawnWall();else spawnObs()}}
+// rings
+const rc=od?0xffc83a:cutting&&play?0x38e8ff:0x2a6cff;ringMat.color.setHex(rc);
+rings.forEach(m=>{m.position.z+=fw;if(m.position.z>12)m.position.z-=400});
+// entities
+for(let i=ents.length-1;i>=0;i--){const e=ents[i];e.prev=e.z;e.z+=fw;e.m.position.z=e.z;
+if(e.t==='o'){e.m.rotation.x+=dt*2;e.m.rotation.y+=dt*1.5;if(e.vx!==undefined){e.m.position.x+=e.vx*dt;e.m.position.y+=e.vy*dt}}
+let rm=e.z>15;
+if(play&&!e.dead&&e.prev<=(e.t==='w'?.8:1.3)&&e.z>=-(e.t==='w'?.8:1.3)){
+if(e.t==='o'){if(Math.hypot(e.m.position.x-px,e.m.position.y-py)<e.rad){
+if(cutting){rm=true;cuts++;boost=Math.min(40,boost+7);kick=.25;if(!od)gauge=Math.min(100,gauge+14*DIFF[diff].g);burst(e.m.position.x,e.m.position.y,e.z,od?0xffc83a:0xff6a3a,14)}else die()}}
+else if(e.t==='s'){if(!od&&segD(px,py,e.ax,e.ay,e.bx,e.by)<.6)die()}
+else if(e.t==='w'&&!e.passed){const a=((Math.atan2(py,px)-e.a0)%6.283+6.283)%6.283;
+if(a<Math.PI/2){if(ts<.5||od){e.passed=true;cuts++;burst(px,py,0,0xb565ff,22);if(!od)gauge=Math.min(100,gauge+6*DIFF[diff].g)}else die()}}}
+if(rm){scene.remove(e.m);ents.splice(i,1)}}
+// tutorial
+if(mode==='tut'&&play){const T=tut,sh=e=>{e.z+=120;e.prev=e.z;e.m.position.z=e.z},sp=f=>{const n=ents.length;f();for(let i=n;i<ents.length;i++)sh(ents[i])},nx=()=>{T.s++;T.sp=0;T.base=cuts;T.t=0;T.fail=0;slowE=100;if(T.s===4)cpu.d=dist+25};
+if(T.fl){T.fl=0;ents.forEach(e=>scene.remove(e.m));ents=[];T.sp=0;T.base=cuts}
+T.t+=dt;T.fail=Math.max(0,T.fail-rdt);
+if(T.s===0){const m={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight'};for(const k in m)if(keys[k]||keys[m[k]])T.k[k]=1;if(stk.on){if(stk.y>.5)T.k.KeyW=1;if(stk.y<-.5)T.k.KeyS=1;if(stk.x<-.5)T.k.KeyA=1;if(stk.x>.5)T.k.KeyD=1}if(Object.keys(T.k).length>=4)nx()}
+else if(T.s===1){if(cuts-T.base>=3)nx();else if(!ents.some(e=>e.t==='o')&&T.t>.5)sp(spawnTutObs)}
+else if(T.s===2){if(!T.sp){T.sp=1;sp(spawnSpikes)}else if(!ents.some(e=>e.t==='s'))nx()}
+else if(T.s===3){if(!T.sp){T.sp=1;sp(spawnWall)}else if(!ents.some(e=>e.t==='w'))nx()}
+else if(T.s===4){cpu.d+=36*dt;if(T.t>9)nx()}
+else die('tut')}
+// cpu
+C.visible=mode==='race'&&play;
+if(C.visible){cpu.t+=dt;const cs=[32,38,44,50][['easy','normal','hard','master'].indexOf(diff)]*(1+.06*Math.sin(cpu.t*.8));cpu.d+=cs*dt;
+const gap=cpu.d-dist;C.position.set(Math.sin(cpu.t*1.1)*R*.5,Math.cos(cpu.t*.9)*R*.5,-gap);C.visible=gap<160&&gap>-5;
+const pw=dist>=GOAL,cw=cpu.d>=GOAL;if(pw||cw)die(pw&&(!cw||dist>=cpu.d)?'race':'cpu')}
+// boss
+B.visible=diff==='ninja'&&play;
+if(B.visible){const k=Math.min(1,dt*3);bs.t-=dt;
+if(bs.ph==='hover'||bs.ph==='retreat'){const tt=performance.now()/1000;bs.x+=(Math.sin(tt*.9)*R*.55-bs.x)*k;bs.y+=(Math.cos(tt*1.3)*R*.5-bs.y)*k;bs.z+=(-38-bs.z)*k;
+if(bs.ph==='retreat'&&bs.z<-30){bs.ph='hover';bs.t=5+Math.random()*3;bs.done=false}
+else if(bs.ph==='hover'){bs.shot-=dt;if(bs.shot<=0){shoot();bs.shot=1.1+Math.random()*.6}if(bs.t<=0){bs.ph='wind';bs.t=1.2}}}
+else if(bs.ph==='wind'){bs.x+=(px-bs.x)*k;bs.y+=(py-bs.y)*k;bs.z+=(-30-bs.z)*k;if(bs.t<=0){bs.tx=px+(Math.random()-.5)*2;bs.ty=py+(Math.random()-.5)*2;bs.ph='charge'}}
+else if(bs.ph==='charge'){bs.x+=(bs.tx-bs.x)*Math.min(1,dt*6);bs.y+=(bs.ty-bs.y)*Math.min(1,dt*6);bs.z+=70*dt;
+if(!bs.done&&bs.z>=-1.2){bs.done=true;if(Math.hypot(bs.x-px,bs.y-py)<4){if(cutting){bs.hp--;kick=.4;burst(bs.x,bs.y,bs.z,0xff5a7a,30);if(!od)gauge=Math.min(100,gauge+20*DIFF[diff].g);bs.ph='retreat';if(bs.hp<=0)die(true)}else die()}}
+if(bs.z>5)bs.ph='retreat'}
+B.position.set(bs.x,bs.y,bs.z);B.rotation.z=Math.sin(performance.now()/200)*(bs.ph==='wind'?.3:.08);
+mEye.color.setHex(bs.ph==='wind'||bs.ph==='charge'?0xffa030:0xff2040);$('bh').style.width=bs.hp*10+'%'}
+$('boss').style.display=B.visible?'block':'none';
+// particles
+for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt+fw;p.m.scale.setScalar(Math.max(.01,p.l/.7));
+if(p.l<=0){scene.remove(p.m);parts.splice(i,1)}}
+// player visuals
+P.position.set(px,py,0);P.rotation.z=-vx*.05;P.rotation.x=vy*.03;
+mBlade.emissive.setHex(od?0xffa000:cutting&&play?0x18d8ff:0x333333);mBlade.color.setHex(od?0xffd860:cutting&&play?0x9ff4ff:0x888888);
+if(cutting)bl.rotation.z+=25*rdt;
+// camera
+kick=Math.max(0,kick-rdt);
+cam.fov=70+boost*.4+(od?5:0)+kick*20;cam.updateProjectionMatrix();
+camP.lerp(new THREE.Vector3(px*.6,py*.6+1.2,7),Math.min(1,rdt*8));cam.position.copy(camP);
+cam.lookAt(px*.3,py*.3,-30);cam.rotation.z=-vx*.01;
+// HUD
+$('score').textContent=Math.floor(dist/10)+cuts*50;
+$('spd').textContent='SPEED '+Math.round(v*3.6)+' km/h　COMBO CUT x'+cuts;
+{const r=mode==='race'||(mode==='tut'&&tut.s===4),mx=r?GOAL:(Math.floor(dist/1000)+1)*1000,fy=Math.min(1,dist/mx),fc=Math.min(1,cpu.d/mx),g=Math.round(cpu.d-dist);
+$('track').style.display=play?'block':'none';document.body.classList.toggle('pl',play);$('icc').style.display=r?'flex':'none';
+$('icy').style.left=fy*100+'%';$('icc').style.left=fc*100+'%';$('tfill').style.width=fy*100+'%';
+$('dy').textContent=Math.floor(dist)+'m';$('dc').textContent=Math.floor(cpu.d)+'m';$('dc').style.bottom=Math.abs(fy-fc)<.09?'68px':'42px';
+$('tmax').textContent=mx+'m';
+$('gap').innerHTML=r?(g>0?'<span style="color:#ffb866">CPU +'+g+'m</span>':'<span style="color:var(--cy)">YOU +'+(-g)+'m</span>'):''}
+$('od').style.width=Math.min(100,gauge)+'%';$('sl').style.width=slowE+'%';
+$('vig').style.opacity=ts<.6?1:0;
+let h='';const wa=ents.some(e=>e.t==='w'&&e.z>-100&&e.z<-3&&!e.passed);
+if(play&&diff==='ninja'&&(bs.ph==='wind'||bs.ph==='charge'))h='<span style="color:#ff5a7a">忍者が突進してくる！止まらず斬れ！</span>';
+else if(play&&wa)h='<span class="pu">紫の壁！ '+(mob?'SLOWボタン':'SPACE')+'長押しで通過</span>';
+else if(play&&od)h='<span style="color:var(--go)">OVERDRIVE！</span>';
+else if(play&&!cutting&&ents.some(e=>e.t==='o'&&e.z>-30&&e.z<0))h='止まってると危険！動いて斬れ！';
+if(mode==='tut')h='';$('hint').innerHTML=h;
+{const el=$('tut');if(mode==='tut'&&play){const T=tut,f=['','止まっていると当たって死ぬ！動きながら斬ろう','棘に当たった！壁から離れて通ろう','通常速度で紫の壁に入ると死ぬ！SPACEでスロー！'][T.s]||'',
+S=['<b>STEP 1/5</b>　'+(mob?'<span class="cy">スティック</span>で移動しよう（上下左右に倒す）':'<span class="cy">WASD</span> / 矢印キーで移動しよう')+'<br>'+['W','A','S','D'].map(k=>'<b>'+(mob?{W:'↑',A:'←',S:'↓',D:'→'}[k]:k)+'</b>'+(T.k['Key'+k]?'✔':'○')).join('　'),
+'<b>STEP 2/5</b>　動いている間はトンネルの輪が<span class="cy">水色</span>に光る＝<b>斬れる</b>状態！<br>動きながら障害物を3個斬ろう（'+Math.min(3,cuts-T.base)+'/3）　※止まっていると当たって死ぬ',
+'<b>STEP 3/5</b>　壁に生えた<b>棘</b>は当たると即死！<br>触れないように通り抜けよう',
+'<b>STEP 4/5</b>　<span class="pu">紫の壁</span>は<b>SPACE長押し</b>のスローモーション中だけ突破できる！<br>壁が近づいたらSPACEを押し続けよう',
+'<b>STEP 5/5</b>　モードは2種類！<br><b>ENDLESS</b>：どこまでも進んでハイスコアを狙う（NINJAはボス戦）<br><b>VS CPU</b>：下のバーでCPUと競争。2000mを死なずに先着！'];
+el.style.display='block';el.innerHTML=(T.fail>0?'<div style="color:#ff5a7a">'+(mob?f.replace(/SPACE/g,'SLOWボタン'):f)+'　もう一度！</div>':'')+(mob?(S[T.s]||'').replace(/SPACE/g,'SLOWボタン'):(S[T.s]||''))}else el.style.display='none'}
+ren.render(scene,cam)}
+loop();
+})();
+</script>
+</body>
+</html>
